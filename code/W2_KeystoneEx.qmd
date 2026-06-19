@@ -1,0 +1,523 @@
+---
+title: "R4MS Keystone Exercise"
+author: "Ben Cresswell"
+date: "`r format(Sys.time(), '%d %B, %Y')`"
+format:
+  html:
+    code-fold: true
+    code-tools: true
+    df-print: paged
+    fig-caption: true
+    fig-height: 6
+    fig-width: 10
+    theme: flatly # Can also use cosmo or spacelab
+    toc: true
+    toc-float: true
+    toc-location: left
+    toc-depth: 3
+editor_options:
+  chunk_output_type: inline
+---
+
+```{r}
+#| label: setup-global-options
+#| echo: TRUE
+# Set up chunk
+knitr::opts_chunk$set(
+  echo = TRUE,
+  include = TRUE,
+  message = FALSE,
+  warning = FALSE
+)
+```
+
+```{r}
+#| label: inject-custom-styles
+#| echo: TRUE
+#| results: asis
+# css style chunk
+cat("
+<link rel='preconnect' href='https://fonts.googleapis.com'>
+<link rel='preconnect' href='https://fonts.gstatic.com' crossorigin>
+<link href='https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap' rel='stylesheet'>
+<style>
+  body { 
+    font-family: 'DM Sans', sans-serif !important; 
+    font-size: 15px !important; 
+    color: #202124 !important;
+  }
+  h1 { 
+    font-size: 1.85em !important; 
+    font-weight: 700 !important; 
+    color: #3c4043 !important;
+    margin-top: 1.2em !important; 
+    border-bottom: 2px solid #e8eaed !important;
+    padding-bottom: 0.3em !important;
+  }
+  h2 { 
+    font-size: 1.45em !important; 
+    font-weight: 600 !important; 
+    color: #4a4a4a !important;
+    margin-top: 1em !important;
+  }
+  h3 { 
+    font-size: 1.2em !important; 
+    font-weight: 600 !important; 
+    color: #5f6368 !important;
+  }
+  .nav-tabs .nav-link.active { 
+    font-weight: 600 !important; 
+    color: #3c4043 !important;
+    border-bottom: 3px solid #5f6368 !important;
+  }
+</style>
+")
+```
+
+## Introduction and background
+
+We have been provided with some data from a former PhD student in our lab who was studying the relationship between water quality and predatory fish assemblages along the Ross River Estuary gradient. Here we are going to wrangle the raw data and produce final clean tables and figures. 
+
+The Ross River is a well-studied estuarine system located in Townsville, North Queensland, Australia. It is a dynamic environment that supports a diverse array of aquatic life, including various species of predatory fish. The estuary experiences significant spatial gradients in water quality parameters such as salinity, temperature, and turbidity due to its connection to both freshwater inputs and marine influences. We have four species of fish in the dataset provided:
+
+1. Barramundi (*Lates calcarifer*)
+2. Mangrove Jack (*Lutjanus argentimaculatus*)
+3. Bream (*Acanthopagrus spp.*)
+4. Flathead (*Platycephalus spp.*)
+
+While these species are all euryhaline, they all have different life-history traits and known habitat preferences, so we are expecting potentially different distributions across the estuarine gradient in this study system. Of these species the both *L. calcarifer* and  *L.argentimaculatus* are known to be catadromous, spawning in the marine zone but then migrate upstream into the freshwater reaches of the estuary as juveniles. We know that sparids may also make some riparian moves but also likely prefer higher salinity water ([see Hindell et al 2008](https://www.int-res.com/journals/meps/articles/meps07519)). *Platycephalus* are more marine species that are likely to be more abundant in the lower reaches of the estuary and at the mouth than further up stream. (see [Becker et al 2023]()https://onlinelibrary.wiley.com/doi/10.1111/fme.12640)
+
+
+We have 4 separate files that were provided to us by a former PhD student.
+
+We know we have data for 4 sites, 4 species, and 30 days of sampling. We also have metadata on the sites and sensor data on the environmental conditions at each site.
+
+## Housekeeping & Packages
+
+```{r}
+#| label: environment-cleanup
+rm(list = ls())
+```
+
+```{r}
+#| label: load-required-libraries
+library(tidyverse)
+library(readxl)
+```
+
+## Load Catch Logs
+The catch data is split across 4 tabs in one Excel file. We load each individually:
+
+```{r}
+#| label: import-raw-excel-sheets
+catch1 <- read_excel(here::here("data/workshop2/estuary_catch_log.xlsx"), sheet = "Lower_ross")
+catch2 <- read_excel("../data/workshop2/estuary_catch_log.xlsx", sheet = 2)
+catch3 <- read_excel("../data/workshop2/estuary_catch_log.xlsx", sheet = 3)
+catch4 <- read_excel("../data/workshop2/estuary_catch_log.xlsx", sheet = 4)
+```
+
+## Inspect Individual Tabs {.panel-tabset}
+
+Here we look for anomalies between workbooks and check variable naming configurations across sheets.
+
+### Lower river
+```{r}
+#| label: inspect-tab-1
+catch1
+```
+
+### Mid river
+```{r}
+#| label: inspect-tab-2
+catch2
+```
+
+### River estuary
+```{r}
+#| label: inspect-tab-3
+catch3
+```
+
+### Upper river
+```{r}
+#| label: inspect-tab-4
+catch4
+```
+
+## Dataset Consolidation
+
+We definitely have var naming issues, but they look to be the same. Let's bind them together and clean up the environment.
+
+```{r}
+#| label: merge-and-clear-memory
+catch_data <- bind_rows(catch1, catch2, catch3, catch4)
+rm(catch1, catch2, catch3, catch4) 
+```
+
+## Diagnostic Data Audits {.panel-tabset}
+
+Let's check the core structural details of the merged datasets.
+
+### Data Matrix View
+
+```{r}
+#| label: audit-raw-matrix
+catch_data
+```
+
+### Head Rows
+
+```{r}
+#| label: audit-raw-head
+head(catch_data)
+```
+
+### Tidyverse Glimpse
+
+```{r}
+#| label: audit-raw-glimpse
+glimpse(catch_data)
+```
+
+### Object Structure
+
+```{r}
+#| label: audit-raw-str
+str(catch_data)
+```
+
+## Categorical Summaries {.panel-tabset}
+
+We isolate unique values to screen for character discrepancies before converting categories into factor values.
+
+### Unique Site Labels
+
+```{r}
+#| label: examine-unique-sites
+catch_data |> distinct(site)
+```
+
+### Unique Species Labels
+
+```{r}
+#| label: examine-unique-species
+catch_data |> distinct(species)
+```
+
+## Key Planning Milestones
+
+We have 4 species and 4 unique site regions located across the Ross River estuary system.
+Site properties need string standardisation before table joins can succeed against reference parameters.
+
+## Spatial Alignment & Normalisation
+
+### Metadata Import
+
+```{r}
+#| label: read-site-metadata
+metadata <- read_csv("../data/workshop2/estuary_metadata.csv")
+```
+
+## Metadata Diagnostics {.panel-tabset}
+
+Let's audit the layout structure of our spatial configuration metrics.
+
+### Head Rows
+
+```{r}
+#| label: examine-metadata-head
+head(metadata)
+```
+
+### Glimpse Summary
+
+```{r}
+#| label: examine-metadata-glimpse
+glimpse(metadata)
+```
+
+## Data Cleansing Passes
+
+We convert character vectors to standard lower case strings, eliminate stray whitespace margins, and enforce clean underscore spacing.
+
+```{r}
+#| label: standardize-spatial-keys
+catch_data <- catch_data |>
+  mutate(
+    site = str_to_lower(str_trim(site)),
+    site = str_replace_all(site, " ", "_")
+  ) |> 
+  mutate(across(where(is.character), as_factor))
+
+metadata <- metadata |>
+  mutate(
+    site_name = str_to_lower(str_trim(site_name)),
+    site_name = str_replace_all(site_name, " ", "_")
+  ) |> 
+  mutate(across(where(is.character), as_factor))
+```
+
+## Cleansing Verification {.panel-tabset}
+
+Let's double-check the adjustments we made to ensure column keys align perfectly.
+
+### Clean Catch Structure
+
+```{r}
+#| label: verify-catch-strings
+catch_data |> str()
+```
+
+### Clean Metadata Structure
+
+```{r}
+#| label: verify-metadata-strings
+str(metadata)
+```
+
+## Taxonomic Integration
+
+### Reference Dictionary Import
+
+```{r}
+#| label: load-taxonomic-reference
+species_dict <- read_csv("../data/workshop2/species_dictionary.csv")
+head(species_dict)
+```
+
+## String Comparison Diagnostics {.panel-tabset}
+
+We cross-reference species string representations against dictionary targets before executing a relational join.
+
+### Active Catch Matrix
+
+```{r}
+#| label: distinct-catch-common
+catch_data |> distinct(species)
+```
+
+### Reference Target Values
+
+```{r}
+#| label: distinct-dictionary-common
+species_dict |> distinct(common_name)
+```
+
+## Alignment and Mapping Join
+
+```{r}
+#| label: execute-taxonomic-mapping
+catch_data <- catch_data |>
+  mutate(
+    species = str_to_lower(str_trim(species)),
+    species = str_replace_all(species, " ", "_")
+  ) |>
+  mutate(common_name = species) |>
+  left_join(species_dict, by = join_by(common_name))
+
+glimpse(catch_data)
+```
+
+## Multi-Source Pipeline Consolidation
+
+### Sonde Data Pipeline Ingestion
+
+We load the consolidated sensor metrics script directly from our local code repository to calculate dynamic daily environment profiles.
+
+```{r}
+#| label: ingest-sonde-metrics
+source(here::here("code/diw_sensor.R"))
+```
+
+## Final Pipeline Execution
+
+We join our spatial catch observations together with environmental properties and baseline site metadata:
+
+```{r}
+#| label: assemble-consolidated-matrix
+catch_data_final <- catch_data |>
+  left_join(metadata, by = join_by(site == site_name)) |>
+  left_join(sensor_daily, by = join_by(site, date))
+
+glimpse(catch_data_final)
+```
+
+## Completeing Non-Detection Events
+
+Our data model contains only 427 matrix records. To be able to run representative statistics on these data we need to complete these records (4 sites × 4 species × 30 days = 480 total surveys).
+
+```{r}
+#| label: impute-zero-catch-records
+catch_data_final <- catch_data_final |> 
+  complete(
+    nesting(site, date, zone, mean_temp, mean_salinity, mean_turbidity),
+    scientific_name
+  ) |>
+  mutate(count = coalesce(count, 0))
+```
+
+## Abiotic environmental variability
+Now we can explore key changes in physical parameters across the estuarine spatial zones.
+
+:::{.panel-tabset}
+
+### Salinity
+
+```{r}
+#| label: summarize-salinity-profiles
+sal_sum <- catch_data_final |>
+  group_by(zone) |>
+  summarise(
+    sd_salinity = sd(mean_salinity, na.rm = TRUE),
+    median_salinity = median(mean_salinity, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+sal_sum |> 
+  ggplot(aes(x = zone, y = median_salinity)) +
+  geom_point(size = 3, color = "#3c4043") +
+  geom_errorbar(aes(ymin = median_salinity - sd_salinity, ymax = median_salinity + sd_salinity), width = 0.2, color = "#7f8c8d", size = 0.7) +
+  theme_minimal() +
+  labs(x = "Spatial Estuarine Zone", y = "Median Salinity (ppt)")
+```
+
+### Turbidity
+
+```{r}
+#| label: summarize-turbidity-profiles
+turb_sum <- catch_data_final |>
+  group_by(zone) |>
+  summarise(
+    sd_turbidity = sd(mean_turbidity, na.rm = TRUE),
+    median_turbidity = median(mean_turbidity, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+turb_sum |>
+  ggplot(aes(x = zone, y = median_turbidity)) +
+  geom_point(size = 3, color = "#3c4043") +
+  geom_errorbar(aes(ymin = median_turbidity - sd_turbidity, ymax = median_turbidity + sd_turbidity), width = 0.2, color = "#7f8c8d", size = 0.7) +
+  theme_minimal() +
+  labs(x = "Spatial Estuarine Zone", y = "Median Turbidity (NTU)")
+```
+
+### Temperature
+
+```{r}
+#| label: summarize-temperature-profiles
+temp_sum <- catch_data_final |>
+  group_by(zone) |>
+  summarise(
+    sd_temperature = sd(mean_temp, na.rm = TRUE),
+    median_temperature = median(mean_temp, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+temp_sum |>
+  ggplot(aes(x = zone, y = median_temperature)) +
+  geom_point(size = 3, color = "#3c4043") +
+  geom_errorbar(aes(ymin = median_temperature - sd_temperature, ymax = median_temperature + sd_temperature), width = 0.2, color = "#7f8c8d", size = 0.7) +
+  theme_minimal() +
+  labs(x = "Spatial Estuarine Zone", y = "Median Temperature (°C)")
+```
+
+:::
+
+Salinity appears to be the only environmental var that varies substantially among zones. We'll carry this forward for further investigation.
+
+
+## High quality figures and tables for reporting
+
+### Salinity Variations
+
+```{r}
+#| label: generate-polished-salinity-plot
+#| fig-cap: "Figure 1: Salinity profile variations recorded across upstream-downstream spatial boundaries. Ross River Estuary System, Townsville, NQ, Australia (May 2026)."
+sal_sum |> 
+  ggplot(aes(x = zone, y = median_salinity)) +
+  geom_point(size = 3.5, color = "#3c4043") +
+  geom_errorbar(aes(ymin = median_salinity - sd_salinity, ymax = median_salinity + sd_salinity), width = 0.15, size = 0.8, color = "#5f6368") +
+  theme_minimal() +
+  labs(x = "Spatial Estuarine Zone", y = "Median Salinity (ppt)")
+```
+
+## Biological Observations
+
+### Calculate summary stats
+
+```{r}
+#| label: generate-abundance-aggregates
+fish_stats <- catch_data_final |>
+  group_by(zone, scientific_name) |>
+  summarise(
+    mean_catch = mean(count),
+    sem_catch = sd(count) / sqrt(n()),
+    .groups = "drop"
+  )
+```
+
+
+## Summary table and figure
+
+::: {.panel-tabset}
+
+### Summary table
+```{r}
+#| label: abundance-summary-table
+fish_stats
+```
+
+### Figure
+```{r}
+#| label: generate-abundance-facet-plot
+#| fig-cap: "Figure 2: Daily predatory fish catch abundance trends plotted against estuarine spatial boundaries. Faded points represent underlying jittered field observations."
+
+# Figure
+fish_stats |> 
+  ggplot(aes(x = zone, y = mean_catch, fill = scientific_name)) +
+  geom_line(group = 1) +
+  # add in points from master data
+  geom_point(data = catch_data_final, aes(x = zone, y = count),
+             position = position_jitter(width = 0.2), alpha = 0.2, size = 1, inherit.aes = FALSE) + 
+  geom_point(position = "dodge", size = 4, pch = 23) +
+  # SE pretty narrow, potentially not worth plotting but let's viewer see that included
+  geom_errorbar(aes(ymin = mean_catch - sem_catch, ymax = mean_catch + sem_catch), 
+                position = position_dodge(0.9), width = 0.2) + 
+  facet_wrap(~ scientific_name, scales = "fixed") +
+  theme_minimal() +
+  theme(
+    strip.text = element_text(face = "italic", size = 10, colour = "grey20"), # spp names in italic
+   # legend.position = "bottom"
+    legend.position = "none" # legend unnecessary
+  ) +
+  labs(
+    #title = "Predatory Fish Abundance across Estuarine Salinity Gradients", # default ggplot title appears on top
+    #subtitle = "Ross River Estuary System, May 2026",
+    x = "Spatial Zone",
+    # scientific label for y axis of n day -1 use regex to get superscript
+    y = expression("Abundance (n day"^-1*")"),
+  #  y = "Daily abundance (n day^-1)"
+    y = "Abundance (per day)"
+  )
+```
+
+:::
+
+## Discussion
+
+The dominant driver of the species abundance in this study is salinity. Environmental fluctuations are known to act as critical bottlenecks for sensitive estuarine species, dictating both distribution and recruitment success (Carpenter‐Bundhoo et al., 2023). In response to this sort of dynamism, local management strategies must move beyond static annual targets and instead adopt dynamic, site-specific monitoring protocols to account for these localised environmental stability issues. Estuarine systems in the dry tropics are particularly vulnerable to these sorts of pulse events, with the potential for extreme droughts and floods to cause rapid shifts in salinity and turbidity that can have cascading effects on fish assemblages (Sheaves et al., 2007). Effectively managing these systems therefore requires a detailed understanding of how short-term environmental pulse events can translate into long-term biological trends.
+
+
+
+## References
+
+Balston, J. (2009). An analysis of the impacts of long‐term climate variability on the commercial barramundi (Lates calcarifer) fishery of north‐east Queensland, Australia. Fisheries Research, 99(2), 83–89. 10.1016/j.fishres.2009.05.001 [DOI] 
+
+Carpenter‐Bundhoo, L. , Butler, G. L. , Bond, N. R. , Thiem, J. D. , Bunn, S. E. , & Kennard, M. J. (2023). Fish movements in response to environmental flow releases in intermittent rivers. Freshwater Biology, 68(2), 260–273. 10.1111/fwb.14022 
+
+Sheaves, M., Johnston, R., Molony, B., & Shephard, G. (2007). The effect of impoundments on the structure and function of fish fauna in a highly regulated dry tropics estuary. Estuaries and Coasts, 30(3), 507-517
+
+
+
+
+

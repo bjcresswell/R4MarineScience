@@ -1,19 +1,31 @@
 ---
-title: "R4MS Workshop 2 - Final Exercise"
+title: "R4MS Workshop 2 — Final Exercise Solution"
 author: "Ben Cresswell"
 date: "`r format(Sys.time(), '%d %B, %Y')`"
-output: 
- html_document:
-    code_folding: show
-    collapse: no
-    df_print: paged
-    fig_caption: yes
-    fig_height: 6
-    fig_width: 10
-    highlight: textmate
+format: 
+  html:
     theme: spacelab
-    toc: yes
-    toc_float: yes
+    code-folding: show
+    collapse: no
+    df-print: paged
+    fig-caption: yes
+    fig-height: 6
+    fig-width: 10
+    highlight-style: textmate
+    toc: true
+    toc-float: true
+    mainfont: "Avenir"
+    include-in-header:
+      - text: |
+          <link rel="preconnect" href="https://fonts.googleapis.com">
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+          <style>
+            body { font-family: 'Avenir', sans-serif !important; font-size: 15px; }
+            h1 { font-size: 1.85em !important; font-weight: 700 !important; color: #000000 !important; margin-top: 1.2em !important; }
+            h2 { font-size: 1.45em !important; font-weight: 600 !important; color: #000000 !important; }
+            h3 { font-size: 1.2em !important; font-weight: 600 !important; color: #000000 !important; }
+            .nav-tabs .nav-link.active { font-weight: 600 !important; color: #000000 !important; }
+          </style>
 editor_options: 
   chunk_output_type: inline
 ---
@@ -35,6 +47,7 @@ We know we have data for 4 sites, 4 species, and 30 days of sampling. We also ha
 # Housekeeping
 
 ```{r housekeeping}
+#| echo: false
 #| message: true
 #| warning: false
 rm(list = ls())
